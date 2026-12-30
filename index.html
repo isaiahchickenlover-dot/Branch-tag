@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Branch Tag</title>
+<style>
+  body{margin:0;overflow:hidden;font-family:sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+  #hud{position:fixed;top:10px;width:100%;text-align:center;font-size:18px;font-weight:bold;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none}
+  #jump{position:fixed;right:24px;bottom:90px;width:80px;height:80px;border-radius:50%;border:0;background:#fffa;font-weight:bold}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="hud">Loading...</div>
+<button id="jump">JUMP</button>
+<script type="module">
+import * as THREE from 'three';
+import {VRButton} from 'three/addons/webxr/VRButton.js';
+
+// ---------- Settings: change these! ----------
+const BALL = 0.13;          // size of your ball hands
+const GRAVITY = 9.8, MAX_SPEED = 7, JUMP_BOOST = 1.15;
+const BOT_COUNT = 4, BOT_SPEED = 2.6, ARENA = 15;
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.xr.enabled = true;
+document.body.append(renderer.domElement, VRButton.createButton(renderer));
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8fd0ff);
+const sun = new THREE.HemisphereLight(0xffffff, 0x446633, 2.5);
+scene.add(sun);
+
+const camera = new THREE.PerspectiveCamera(75, innerWid
+                                          
