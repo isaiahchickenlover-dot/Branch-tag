@@ -24,7 +24,7 @@ import {VRButton} from 'three/addons/webxr/VRButton.js';
 // ---------- Settings: change these! ----------
 const BALL = 0.13;          // size of your ball hands
 const GRAVITY = 9.8, MAX_SPEED = 7, JUMP_BOOST = 1.15;
-const BOT_COUNT = 4, BOT_SPEED = 2.6, ARENA = 15;
+const BOT_COUNT = 0, BOT_SPEED = 2.6, ARENA = 15;
 
 const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth, innerHeight);
@@ -36,5 +36,55 @@ scene.background = new THREE.Color(0x8fd0ff);
 const sun = new THREE.HemisphereLight(0xffffff, 0x446633, 2.5);
 scene.add(sun);
 
-const camera = new THREE.PerspectiveCamera(75, innerWid
-                                          
+const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.05, 200);
+camera.position.y = 1.2;
+const rig = new THREE.Group();   // moving the rig moves the player
+rig.add(camera);
+scene.add(rig);
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ---------- Maps ----------
+const boxes = [];
+const CAVE = -30;   // the underground map sits far below the tree map
+function shape(geo, color, x,y,z, glow){
+  const Mat = glow ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial;
+  const m = new THREE.Mesh(geo, new Mat({color}));
+  m.position.set(x,y,z); scene.add(m); return m;
+}
+function box(x,y,z,w,h,d,color){
+  boxes.push(new THREE.Box3().setFromObject(shape(new THREE.BoxGeometry(w,h,d), color, x,y,z)));
+}
+function room(floor, floorColor, wallColor, height){
+  box(0,floor-1,0, ARENA*2,2,ARENA*2, floorColor);
+  for (const s of [-1,1]) {
+    box(s*ARENA,floor+height/2,0, 1,height,ARENA*2, wallColor);
+    box(0,floor+height/2,s*ARENA, ARENA*2,height,1, wallColor);
+  }
+}
+
+// Tree map
+room(0, 0x4f9a46, 0x2f5d34, 12);
+function tree(x,z,top){
+  box(x,4,z, 1.4,8,1.4, 0x7a5230);                    // trunk
+  box(x,top-0.2,z, 5,0.4,5, 0x9c7044);                // platform you stand on
+  for (const [dx,dy,dz] of [[0,8.8,0],[1.3,8.2,0.8],[-1.2,8.1,-0.9]])
+    shape(new THREE.IcosahedronGeometry(1.8,1), 0x2e8b3d, x+dx,dy,z+dz);
+}
+tree(0,0,3);                                          // you start here
+tree(-9,-8,2); tree(9,-7,4); tree(-8,9,3.5);
+box(-4.5,2,-4, 2.5,0.4,2.5, 0x9c7044);                // branches to hop between trees
+box(4.5,3,-3.5, 2.5,0.4,2.5, 0x9c7044);
+box(-4,2.6,5, 2.5,0.4,2.5, 0x9c7044);
+box(3.5,0.5,3.5, 1.5,1,1.5, 0x8a6a45);                // steps back up
+box(3.5,1,1.5, 1.5,2,1.5, 0x8a6a45);
+
+// Underground map
+room(CAVE, 0x5a4636, 0x3d3330, 7);
+box(0,CAVE+7.5,0, ARENA*2,1,ARENA*2, 0x2b2422);       // ceiling
+for (const [x,z] of [[-7,-7],[7,-6],[-6,7],[5,4],[0,-10]])
+  box(x,CAVE+3.5,z, 2,7,2, 0x6b5b52);                 // rock pillars
+for (const [x,y,z] of [[-3,1,-4],[3,2,-8],[-10,1.5,1],[9,
