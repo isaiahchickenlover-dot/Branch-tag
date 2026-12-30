@@ -9,6 +9,9 @@
   #hud{position:fixed;top:10px;width:100%;text-align:center;font-size:18px;font-weight:bold;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none}
   #jump{position:fixed;right:24px;bottom:90px;width:80px;height:80px;border-radius:50%;border:0;background:#fffa;font-weight:bold}
 </style>
+  // ---------- Multiplayer and extras (fun.js) ----------
+const {startFun} = await import('./fun.js');
+startFun({scene, camera, renderer, hands, head, vel, rig, say, blob, limb, stretch, myPaint, getWorld: () => world});
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
 "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
