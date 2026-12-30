@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,21 +7,23 @@
 <title>Branch Tag</title>
 <style>
   body{margin:0;overflow:hidden;font-family:sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
-  #hud{position:fixed;top:10px;width:100%;text-align:center;font-size:18px;font-weight:bold;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none;z-index:10}
-  #jump{position:fixed;right:24px;bottom:90px;width:80px;height:80px;border-radius:50%;border:0;background:#fffa;font-weight:bold;z-index:10}
-  #VRButton{z-index:20 !important}
+  #hud{position:fixed;top:10px;width:100%;text-align:center;font-size:18px;font-weight:bold;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none}
+  #jump{position:fixed;right:24px;bottom:90px;width:80px;height:80px;border-radius:50%;border:0;background:#fffa;font-weight:bold}
 </style>
 <script type="importmap">
-{
-  "imports": {
-    "three": "https://jsdelivr.net",
-    "three/addons/": "https://jsdelivr.net"
-  }
-}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
 </head>
 <body>
 <div id="hud">Loading...</div>
+<script>
+// shows errors on screen instead of staying on "Loading..."
+addEventListener('error', e => {
+  document.getElementById('hud').textContent =
+    'ERROR: ' + (e.message || 'a file did not load') + (e.lineno ? ' (line ' + e.lineno + ')' : '');
+}, true);
+</script>
 <button id="jump">JUMP</button>
 <script type="module">
 import * as THREE from 'three';
@@ -34,7 +37,6 @@ const ARENA = 15;            // half the width of each map
 const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth, innerHeight);
 renderer.xr.enabled = true;
-renderer.xr.setReferenceSpaceType('local-floor');
 document.body.append(renderer.domElement, VRButton.createButton(renderer));
 
 const scene = new THREE.Scene();
@@ -48,11 +50,9 @@ const rig = new THREE.Group();   // moving the rig moves the player
 rig.add(camera);
 scene.add(rig);
 addEventListener('resize', () => {
-  if (!renderer.xr.isPresenting) {
-    camera.aspect = innerWidth/innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
-  }
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
 });
 
 // ---------- Maps ----------
@@ -182,13 +182,11 @@ function handContact(p, prev){   // where a hand touches a surface, or null
 // ---------- VR hands ----------
 const hands = [0,1].map(i => {
   const grip = renderer.xr.getControllerGrip(i);
-  const ray = renderer.xr.getController(i);
-  rig.add(grip, ray);
+  rig.add(grip);
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(BALL,24,18), new THREE.MeshLambertMaterial({color:0x7b4dd6}));
   scene.add(mesh);
-  return {grip, ray, mesh, anchor:null, normal:null, prevLocal:new THREE.Vector3(), prevWorld:new THREE.Vector3()};
+  return {grip, mesh, anchor:null, normal:null, prevLocal:new THREE.Vector3(), prevWorld:new THREE.Vector3()};
 });
-const getHand = h => h.grip.visible ? h.grip : h.ray;
 
 // ---------- Your gorilla ----------
 function part(parent, geo, mat, x,y,z){
@@ -223,7 +221,6 @@ function poseMe(){
 }
 
 // ---------- Signs ----------
-Use code with caution.
 // message panel inside the headset
 const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 64;
 const ctx = canvas.getContext('2d');
@@ -233,15 +230,16 @@ sign.scale.set(0.8,0.1,1); sign.position.set(0,0.3,-1);
 camera.add(sign);
 let lastText = '';
 function say(text){
-if (text === lastText) return;
-lastText = text;
-document.getElementById('hud').textContent = text;
-ctx.clearRect(0,0,512,64);
-ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
-ctx.strokeStyle = '#000'; ctx.lineWidth = 5;
-ctx.strokeText(text,256,44); ctx.fillText(text,256,44);
-tex.needsUpdate = true;
+  if (text === lastText) return;
+  lastText = text;
+  document.getElementById('hud').textContent = text;
+  ctx.clearRect(0,0,512,64);
+  ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 5;
+  ctx.strokeText(text,256,44); ctx.fillText(text,256,44);
+  tex.needsUpdate = true;
 }
+
 // ---------- Phone and keyboard controls ----------
 const keys = {}, touches = {};
 let yaw = 0, pitch = 0, wantJump = false;
@@ -250,125 +248,137 @@ addEventListener('keyup', e => keys[e.code] = false);
 document.getElementById('jump').addEventListener('pointerdown', () => wantJump = true);
 const el = renderer.domElement;
 el.addEventListener('pointerdown', e => {
-el.setPointerCapture(e.pointerId);
-touches[e.pointerId] = {move: e.pointerType === 'touch' && e.clientX < innerWidth/2,
-sx:e.clientX, sy:e.clientY, x:e.clientX, y:e.clientY};
+  el.setPointerCapture(e.pointerId);
+  touches[e.pointerId] = {move: e.pointerType === 'touch' && e.clientX < innerWidth/2,
+    sx:e.clientX, sy:e.clientY, x:e.clientX, y:e.clientY};
 });
 el.addEventListener('pointermove', e => {
-const t = touches[e.pointerId];
-if (!t) return;
-if (!t.move) {
-yaw -= (e.clientX - t.x)*0.005;
-pitch = THREE.MathUtils.clamp(pitch - (e.clientY - t.y)*0.005, -1.4, 1.4);
-}
-t.x = e.clientX; t.y = e.clientY;
+  const t = touches[e.pointerId];
+  if (!t) return;
+  if (!t.move) {
+    yaw -= (e.clientX - t.x)*0.005;
+    pitch = THREE.MathUtils.clamp(pitch - (e.clientY - t.y)*0.005, -1.4, 1.4);
+  }
+  t.x = e.clientX; t.y = e.clientY;
 });
 for (const ev of ['pointerup','pointercancel'])
-el.addEventListener(ev, e => delete touches[e.pointerId]);
+  el.addEventListener(ev, e => delete touches[e.pointerId]);
+
 // ---------- Game loop ----------
 let world = 0;
 const vel = new THREE.Vector3(), head = new THREE.Vector3();
 const clock = new THREE.Clock();
 let wasVR = null;     // null makes the game spawn you on the first frame
+
 function spawn(x, surface, z){
-rig.position.set(x, renderer.xr.isPresenting ? surface : surface - 0.45, z);
-vel.set(0,0,0);
-for (const h of hands) {
-h.anchor = null;
-h.prevLocal.copy(getHand(h).position);
-h.prevWorld.set(x, surface+1, z);
+  rig.position.set(x, renderer.xr.isPresenting ? surface : surface - 0.45, z);
+  vel.set(0,0,0);
+  for (const h of hands) { h.anchor = null; h.prevWorld.set(x, surface+1, z); }
 }
-}
+
 function travel(to){
-world = to;
-scene.background.set([0x8fd0ff, 0x120d14, 0x0b0a24][to]);
-sun.intensity = [2.5, 0.8, 1.6][to];
-if (to === 0) spawn(0, 3, 2);
-else if (to === 1) spawn(0, CAVE, 9);
-else spawn(0, MOON, -8);
-yaw = to === 1 ? 0 : Math.PI; pitch = 0;
-say(["Treetops", "Underground", "Moon camp"][to]);
+  world = to;
+  scene.background.set([0x8fd0ff, 0x120d14, 0x0b0a24][to]);
+  sun.intensity = [2.5, 0.8, 1.6][to];
+  if (to === 0) spawn(0, 3, 2);
+  else if (to === 1) spawn(0, CAVE, 9);
+  else spawn(0, MOON, -8);
+  yaw = to === 1 ? 0 : Math.PI; pitch = 0;
+  say(["Treetops", "Underground", "Moon camp"][to]);
 }
+
 function checkHoles(){
-const hole = portals.find(p => p.from === world &&
-Math.hypot(head.x-p.pos.x, head.z-p.pos.z) < 1.2 && head.y - p.pos.y < 1.6);
-if (hole) travel(hole.to);
+  const hole = portals.find(p => p.from === world &&
+    Math.hypot(head.x-p.pos.x, head.z-p.pos.z) < 1.2 && head.y - p.pos.y < 1.6);
+  if (hole) travel(hole.to);
 }
+
 function movePlayer(dt, vr){
-const start = rig.position.clone();
-let touching = 0;
-const fix = new THREE.Vector3();
-if (vr) {
-for (const h of hands) {
-const space = getHand(h);
-const world = space.getWorldPosition(new THREE.Vector3());
-const lift = space.position.clone().sub(h.prevLocal);
-h.prevLocal.copy(space.position);
-if (h.anchor && (lift.dot(h.normal) > 0.004 || world.distanceTo(h.anchor) > 0.8)) h.anchor = null;
-else if (!h.anchor) {
-const c = handContact(world, h.prevWorld);
-if (c && lift.dot(c.normal) <= 0.004) { h.anchor = c.point; h.normal = c.normal; }
+  const start = rig.position.clone();
+  let touching = 0;
+  const fix = new THREE.Vector3();
+
+  if (vr) {
+    for (const h of hands) {
+      const world = h.grip.getWorldPosition(new THREE.Vector3());
+      const lift = h.grip.position.clone().sub(h.prevLocal);
+      h.prevLocal.copy(h.grip.position);
+      if (h.anchor && (lift.dot(h.normal) > 0.004 || world.distanceTo(h.anchor) > 0.8)) h.anchor = null;
+      else if (!h.anchor) {
+        const c = handContact(world, h.prevWorld);
+        if (c && lift.dot(c.normal) <= 0.004) { h.anchor = c.point; h.normal = c.normal; }
+      }
+      if (h.anchor) { fix.add(h.anchor.clone().sub(world)); touching++; }
+    }
+  } else {
+    const f = (keys.KeyW?1:0) - (keys.KeyS?1:0);
+    const s = (keys.KeyD?1:0) - (keys.KeyA?1:0);
+    const input = new THREE.Vector2(s, -f);
+    for (const t of Object.values(touches))
+      if (t.move) input.set((t.x-t.sx)/50, (t.y-t.sy)/50);
+    input.clampLength(0,1).multiplyScalar(4).rotateAround(new THREE.Vector2(), -yaw);
+    vel.x = input.x; vel.z = input.y;
+  }
+
+  if (touching) {
+    rig.position.addScaledVector(fix, 1/touching);
+  } else {
+    vel.y -= (world === 2 ? 3.5 : GRAVITY)*dt;   // floaty on the moon
+    rig.position.addScaledVector(vel, dt);
+  }
+
+  // keep head and body out of the map
+  camera.getWorldPosition(head);
+  let grounded = false;
+  for (const [drop, r] of [[0,0.2],[0.45,0.25]]) {
+    const p = head.clone(); p.y -= drop;
+    const before = p.clone();
+    grounded = pushSphere(p, r) || grounded;
+    const push = p.sub(before);
+    rig.position.add(push); head.add(push);
+  }
+
+  if (touching) {
+    const v = rig.position.clone().sub(start).divideScalar(dt).multiplyScalar(JUMP_BOOST);
+    vel.lerp(v.clampLength(0, MAX_SPEED), 0.35);
+  } else if (grounded) {
+    if (vel.y < 0) vel.y = 0;
+    if (vr) { vel.x *= 0.85; vel.z *= 0.85; }
+    else if (wantJump) vel.y = 5.5;
+  }
+  wantJump = false;
+
+  rig.updateMatrixWorld(true);
+  camera.getWorldPosition(head);
+  for (const h of hands) {
+    const side = h === hands[0] ? -1 : 1;
+    const w = h.anchor ?? (vr ? h.grip.getWorldPosition(new THREE.Vector3())
+      : camera.localToWorld(new THREE.Vector3(side*0.32, -0.28, -0.6)));
+    h.mesh.position.copy(w);
+    h.prevWorld.copy(w);
+  }
 }
-if (h.anchor) { fix.add(h.anchor.clone().sub(world)); touching++; }
-}
-} else {
-const f = (keys.KeyW?1:0) - (keys.KeyS?1:0);
-const s = (keys.KeyD?1:0) - (keys.KeyA?1:0);
-const input = new THREE.Vector2(s, -f);
-for (const t of Object.values(touches))
-if (t.move) input.set((t.x-t.sx)/50, (t.y-t.sy)/50);
-input.clampLength(0,1).multiplyScalar(4).rotateAround(new THREE.Vector2(), -yaw);
-vel.x = input.x; vel.z = input.y;
-}
-if (touching) {
-rig.position.addScaledVector(fix, 1/touching);
-} else {
-vel.y -= (world === 2 ? 3.5 : GRAVITY)*dt;   // floaty on the moon
-rig.position.addScaledVector(vel, dt);
-}
-// keep head and body out of the map
-camera.getWorldPosition(head);
-let grounded = false;
-for (const [drop, r] of [[0, 0.2], [0.45, 0.25]]) {
-const p = head.clone(); p.y -= drop;
-const before = p.clone();
-grounded = pushSphere(p, r) || grounded;
-const push = p.sub(before);
-rig.position.add(push); head.add(push);
-}
-if (touching) {
-const v = rig.position.clone().sub(start).divideScalar(dt).multiplyScalar(JUMP_BOOST);
-vel.lerp(v.clampLength(0, MAX_SPEED), 0.35);
-} else if (grounded) {
-if (vel.y < 0) vel.y = 0;
-if (vr) { vel.x *= 0.85; vel.z *= 0.85; }
-else if (wantJump) vel.y = 5.5;
-}
-wantJump = false;
-rig.updateMatrixWorld(true);
-camera.getWorldPosition(head);
-for (const h of hands) {
-const side = h === hands[0] ? -1 : 1;
-const w = h.anchor ?? (vr ? getHand(h).getWorldPosition(new THREE.Vector3())
-: camera.localToWorld(new THREE.Vector3(side*0.32, -0.28, -0.6)));
-h.mesh.position.copy(w);
-h.prevWorld.copy(w);
-}
-}
+
 renderer.setAnimationLoop(() => {
-const dt = Math.min(clock.getDelta(), 0.033);
-const vr = renderer.xr.isPresenting;
-if (vr !== wasVR) {
-wasVR = vr;
-camera.position.set(0, vr ? 0 : 1.2, 0);
-camera.rotation.set(0,0,0);
-travel(0); pitch = -0.2;
-document.getElementById('jump').hidden = vr;
-}
-if (!vr) camera.rotation.set(pitch, yaw, 0, 'YXZ');
-rig.updateMatrixWorld(true);
-movePlayer(dt, vr);
-checkHoles();
-poseMe();
-renderer.render(scene, camera);
+  const dt = Math.min(clock.getDelta(), 0.033);
+  const vr = renderer.xr.isPresenting;
+  if (vr !== wasVR) {
+    wasVR = vr;
+    camera.position.set(0, vr ? 0 : 1.2, 0);
+    camera.rotation.set(0,0,0);
+    travel(0); pitch = -0.2;
+    document.getElementById('jump').hidden = vr;
+  }
+  if (!vr) camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  rig.updateMatrixWorld(true);
+  movePlayer(dt, vr);
+  checkHoles();
+  poseMe();
+  renderer.render(scene, camera);
 });
+</script>
+</body>
+</html>
+```
+
+If it still says "Loading..." or shows an `ERROR:` message, send me a screenshot.
