@@ -11,8 +11,12 @@
   #VRButton{z-index:20 !important}
 </style>
 <script type="importmap">
-{"imports":{"three":"https://jsdelivr.net",
-"three/addons/":"https://jsdelivr.net"}}
+{
+  "imports": {
+    "three": "https://jsdelivr.net",
+    "three/addons/": "https://jsdelivr.net"
+  }
+}
 </script>
 </head>
 <body>
@@ -219,8 +223,8 @@ function poseMe(){
 }
 
 // ---------- Signs ----------
-// message panel inside the headset
 Use code with caution.
+// message panel inside the headset
 const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 64;
 const ctx = canvas.getContext('2d');
 const tex = new THREE.CanvasTexture(canvas);
@@ -269,7 +273,11 @@ let wasVR = null;     // null makes the game spawn you on the first frame
 function spawn(x, surface, z){
 rig.position.set(x, renderer.xr.isPresenting ? surface : surface - 0.45, z);
 vel.set(0,0,0);
-for (const h of hands) { h.anchor = null; h.prevLocal.copy(getHand(h).position); h.prevWorld.set(x, surface+1, z); }
+for (const h of hands) {
+h.anchor = null;
+h.prevLocal.copy(getHand(h).position);
+h.prevWorld.set(x, surface+1, z);
+}
 }
 function travel(to){
 world = to;
@@ -321,7 +329,7 @@ rig.position.addScaledVector(vel, dt);
 // keep head and body out of the map
 camera.getWorldPosition(head);
 let grounded = false;
-for (const [drop, r] of [[0,0.2],[0.45,0.25]]) {
+for (const [drop, r] of [[0, 0.2], [0.45, 0.25]]) {
 const p = head.clone(); p.y -= drop;
 const before = p.clone();
 grounded = pushSphere(p, r) || grounded;
